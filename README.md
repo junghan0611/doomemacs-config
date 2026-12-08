@@ -36,7 +36,7 @@ A [Doom Emacs](https://github.com/doomemacs/doomemacs) configuration for human-a
 
 | | |
 |---|---|
-| **Emacs** | 31.1 (system default, Nixpkgs `emacs31-gtk3`) + Neomacs (separate bare comparison profile) |
+| **Emacs** | GNU Emacs 31.1 (system default, Nixpkgs `emacs31-gtk3`) |
 | **Framework** | Doom Emacs (hlissner style) |
 | **Notes** | 3,500+ Denote org-mode files in `~/org/` |
 | **Garden** | [notes.junghanacs.com](https://notes.junghanacs.com) — 2,200+ published |
@@ -69,7 +69,6 @@ doomemacs-config/
 │   ├── denote-export.el         # Multi-daemon export engine
 │   ├── denote-export-parallel.py  # Python parallel orchestrator
 │   ├── emacs-unstable.sh        # Separate Doom profile on system Emacs 31
-│   ├── neomacs.sh               # Neomacs vanilla profile launcher + probe runner
 │   ├── fix-org-links.el         # Stage 1 — ~/org link rewriter (file:~/repos/gh → GitHub URL)
 │   ├── fix-org-mdbold.el        # **bold** → *bold* on garden dirs only (not journal)
 │   ├── site-policy.el           # SSOT for host aliases, internal-path patterns, lychee opts
@@ -78,10 +77,6 @@ doomemacs-config/
 │   ├── verify-content.py        # Garden content hygiene (host alias, internal path, GitHub 404)
 │   ├── verify-org-links.py      # Stage 1.5 — ~/org GitHub URL lychee verify (read-only)
 │   └── check-description.sh     # Check for missing description / abstract
-│
-├── neomacs/             # Neomacs vanilla minimal profile (builtin-only, Doom-free)
-│   ├── early-init.el / init.el   # Runs on Neomacs AND stock GNU Emacs
-│   └── probe/                    # K-review probes — Korean org, export, TLS, real corpus
 │
 ├── prompts/             # gptel-agent system prompts (overrides upstream)
 │   └── gptel-agent.md            # Subagent-free variant of upstream default
@@ -468,32 +463,9 @@ A second Emacs install built from the Nixpkgs revision pinned in `flake.nix`, al
 
 Built via `flake.nix` using Nixpkgs. Separate `EMACSDIR` (`~/doomemacs-unstable`) and server socket (`"doom-unstable"`) so it coexists with the system Emacs — same version now, separate profile and package tree.
 
-## Neomacs — bare comparison profile
+## Neomacs moved to a separate repository
 
-[Neomacs](https://github.com/eval-exec/neomacs) rewrites the Emacs core (~300K lines
-of C) in Rust. `neomacs/` holds a **vanilla profile** for it, plus probes that turn
-Korean behavior into reproducible reports. Doom is not involved: separate
-`--init-directory`, separate server name, no shared state.
-
-The profile is builtin-only with one deliberate exception: if a local pure-Elisp
-Denote checkout already exists on disk it is put on `load-path`, so `denote:` links in
-a real corpus resolve instead of aborting the export probe. Nothing is fetched, no
-package manager runs, and anything needing a C module or native-comp stays out — the
-no-network rule holds.
-
-```bash
-./bin/neomacs.sh --fetch        # download a release AppImage (no source build)
-./bin/neomacs.sh                # GUI
-./bin/neomacs.sh --probe        # run all probes in batch
-./bin/neomacs.sh --gnu          # same profile on stock GNU Emacs — the baseline
-```
-
-The profile must run identically on Neomacs and stock GNU Emacs, so comparison with GNU helps attribute a divergence to the runtime rather than to this config. Probes run one process per
-file, because a crash that kills the runtime is itself a finding.
-
-For the GNU batch baseline, use `NEOMACS_BIN=emacs ./bin/neomacs.sh --probe`; `--gnu` launches the interactive comparison profile and does not compose with `--probe`. Neomacs `--daemon` and `--kill` fail closed in the launcher; they are not working server operations.
-
-Current Neomacs validation and workarounds belong to [neomacs-config](https://github.com/junghan0611/neomacs-config) (ownership moved on 2026-09-27). This repo retains the builtin-only comparison profile and reproducible probes; [`neomacs/README.md`](neomacs/README.md) records historical measurements, not the current validation verdict.
+This repository configures Doom on GNU Emacs. For current Neomacs setup, launch commands, and GNU/Neomacs comparisons, see [neomacs-config](https://github.com/junghan0611/neomacs-config). The old Doom-free launcher, minimal profile, and probes were removed from this repository; their [historical measurements](https://github.com/junghan0611/doomemacs-config/blob/v2026.11.25/neomacs/README.md) remain available in `v2026.11.25`.
 
 ## run.sh — Unified Management
 

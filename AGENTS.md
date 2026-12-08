@@ -63,7 +63,6 @@ config.el               # Loader only — requires lisp/*.el
 ├── lisp/               # One concern = one file
 ├── bin/                # Standalone scripts (no Doom dependency)
 ├── autoload/           # ;;;###autoload lazy functions
-├── neomacs/            # Neomacs vanilla minimal profile + K-review probes (issue #8)
 ├── tests/              # ERT — vanilla `emacs -Q --batch`, no Doom
 ├── run.sh              # Unified CLI/TUI: sync, export, agent, verify, fix
 └── flake.nix           # Emacs 31 channel (pinned nixpkgs, emacs31-gtk3) via nix
@@ -219,7 +218,6 @@ only after an observation period and only when **GLG explicitly calls for it**.
 | `"pi"` | TTY attach target (full Doom, shared by N terminals) | `run.sh pi start` |
 | `"server"` | Agent RPC daemon | `run.sh agent start` (separate `--init-directory`) |
 | `"doom-unstable"` | Second Doom profile on the same Emacs 31 | `run.sh unstable` |
-| `"neomacs"` | GNU comparison daemon for the vanilla profile | `bin/neomacs.sh --gnu --daemon=neomacs` (Neomacs daemon operations fail closed; see launcher) |
 
 The **single-instance guard** in `init.el` only blocks duplicate daemons. Non-daemon
 instances (`emacs -nw`, `doom run`) run independently.
@@ -311,26 +309,10 @@ Do not copy them here.
   exported garden. Widening or narrowing it changes retrieval quality in another repo,
   so treat a pool change as cross-repo, not local.
 
-### Neomacs bare comparison profile — `bin/neomacs.sh`
+### Neomacs boundary
 
-Neomacs validation is owned by `neomacs-config` (GLG decision, 2026-09-27).
-This repo maintains only the builtin-only GNU/Neomacs comparison profile and
-its reproducible probes; current divergences and workarounds live there.
-
-[Neomacs](https://github.com/eval-exec/neomacs) (a Rust rewrite of the Emacs core)
-runs a **vanilla profile** here. Issue #8. Fully separated from Doom: its own
-`--init-directory`, its own server name, no shared state.
-
-**Core rule: the profile must behave identically on Neomacs and on stock GNU Emacs.**
-That is what makes a single `--gnu` run decide whether a divergence belongs to Neomacs
-or to our config, so nothing under `neomacs/` may use Doom macros or `use-package`, and
-nothing may be fetched. Builtins only, with one standing exception: a pure-Elisp Denote
-checkout already present on disk may be put on `load-path` so `denote:` links resolve
-against a real corpus. Probes run one process per file — a crash that kills the runtime
-is itself a finding.
-
-This profile's historical measurements and probe commands live in
-`neomacs/README.md`; current validation and workarounds belong to `neomacs-config`.
+This repository owns Doom on GNU Emacs only. Neomacs setup, validation, and
+workarounds belong to [neomacs-config](https://github.com/junghan0611/neomacs-config).
 
 ## Commit Messages
 
@@ -383,7 +365,7 @@ Recurring traps only. Details live in the code comment at each site.
   `~/.emacs` and the config's own `init.el` never loaded. `early-init.el` still loads
   (it is only ever looked up in `user-emacs-directory`), so the config looks half-alive
   rather than dead. This happened for real: answering a safe-local-variable prompt in a
-  bare profile created `~/.emacs`, after which `neomacs/init.el` stopped loading and the
+  bare profile created `~/.emacs`, after which that profile's `init.el` stopped loading and the
   GUI was measured against a config that was not running. **Any profile this repo ships
   must pin its own `custom-file`**, and a GUI measurement should print `user-init-file`
   before trusting anything else it observes.

@@ -37,7 +37,6 @@
 
 ## RECENT
 
-- 2026-11-25: pass 메뉴를 `F7`로 옮겼다. `user`·`pi`에서 Org/Agenda/Markdown/Comint 및 Ghostel semi-char 바인딩을 대조했고 ERT 148/148 통과. Ghostel raw char는 `F7`을 터미널에 전달한다(README § Keybindings).
 - `cyborg` pass 추가 복구: `Unusable public key`는 기존 수신자 키의 GPG ownertrust 누락이었다. 정상 장치와 지문 대조 후 해당 키의 신뢰만 복원했다. 임시 저장소에서 CLI·`pi` 추가와 복호화 2/2 성공, GLG 실사용 확인. 실제 저장소 변경 및 비밀 키 전송 없음.
 - `v2026.10.31`: EKG 복원 `512a065`, 조회 API `cd7ca7d`, 외부 companion skill `61ea588`까지 로컬 검수·Oracle 반영. 19:13 Oracle 코디가 GLG 제공 실제 봇의 절대 소켓·AND 조회·원문 기반 응답 성공을 전달했다. 이는 사용자 제공 봇 응답이며 native tool trace/argv 독립 열람은 아니다. 검증 범위와 폐기된 host-alias oracle는 CHANGELOG/#12에 기록했다.
 
@@ -48,7 +47,7 @@
 - 이전 CDLaTeX 후속: sync/재시작과 실제 입력 확인 여부는 별도이며 이번 작업에서 실행하지 않았다.
 - 홈페이지 소개는 담당 `20261016T103933-96efd0`에게 freeze 인계했다. `content/projects/doomemacs-config/index{,.ko}.md`의 이후 수정·검증·발행은 그쪽 소유다.
 - 홈페이지 gate #252 PASS는 담당자 보고 계승이며 실제 브라우저 시각 검수와 다르다. 홈페이지 커밋·푸시 보류를 이 리포 릴리스 승인으로 해제하지 않는다.
-- 아래 미해결 운영 관찰은 유지한다. 클립보드·Neomacs 과거 실측을 새 실측으로 바꾸지 않는다.
+- 아래 미해결 운영 관찰은 유지한다. 클립보드 과거 실측을 새 실측으로 바꾸지 않는다.
 
 ---
 
@@ -159,17 +158,12 @@
 - [ ] **`doom purge` 한 번**: `straight/{repos,build-30.2}` 에 30.2 잔재 + 이제
       안 쓰는 ELPA tramp 가 남아 있다. 30.2 빌드까지 같이 지우므로 되돌리기 비싸다 —
       31.1이 며칠 무사한 걸 본 뒤에 돌린다.
-- [ ] **Neomacs GUI 판정 (GLG)**: 0.0.19 배치는 끝났다 (아래 관찰 레인). 남은 건
-      화면 한 번 — 메뉴·리사이즈·커서. `./bin/neomacs.sh`
 
 ---
 
-## 🟡 관찰 레인 — Neomacs 0.0.19. **배치 열렸다, GUI만 남았다** (2026-09-26)
+## 아카이브 — Neomacs 0.0.19 관측 (2026-09-26)
 
-**지금 필요한 한 수: GLG가 `./bin/neomacs.sh`로 GUI를 한 번 두드리는 것.**
-메뉴·창 리사이즈·커서. 그게 실사용 판정 자리이고, 배치로는 닿지 않는다.
-
-측정 SSOT는 `neomacs/README.md` (0.0.19 회차가 맨 위, 0.0.13 회차는 아래 히스토리).
+현재 설정과 검증은 [neomacs-config](https://github.com/junghan0611/neomacs-config) 소관이다. 아래 명령과 다음 회차 후보는 당시 기록이며 현재 실행 절차가 아니다. 삭제한 프로필·런처·측정은 [`v2026.11.25`](https://github.com/junghan0611/doomemacs-config/tree/v2026.11.25/neomacs)에 남아 있다.
 
 ### 2026-09-26 회차에서 끝난 것
 
@@ -1126,7 +1120,7 @@ skills 인프라 + 다른 14 default tool 은 그대로 유지.
 | `+gptel-agent--inject-user-prompt` | `gptel-agent` 의 `agents/*.md` frontmatter format 변경 시 (영향 가능) | — |
 | `gptel-agent-dirs` append + `prompts/gptel-agent.md` | upstream 이 subagent 가이드를 별도 toggle 로 분리 (예: `gptel-agent-subagents-enabled`) 시 | — |
 
-### `bin/neomacs.sh --gnu --probe` 안 된다 — 문서만 정정함 (2026-08-11)
+### 아카이브 — 옛 `bin/neomacs.sh --gnu --probe` 문서 정정 (2026-08-11)
 
 terra 교차검토에서 나옴. `--gnu`는 `RUNNER=(emacs)` 세팅 후 **즉시 exec** 하므로
 (`bin/neomacs.sh:123-128`) `--probe`가 `run_probes` 디스패치(`:137-138`)에 닿지
