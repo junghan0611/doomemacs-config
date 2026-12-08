@@ -6,6 +6,22 @@ All notable changes to this project will be documented here. Format follows
 
 ## Unreleased
 
+## v2026.12.8 — NixOS 26.11 pin and Neomacs separation
+
+### Removed
+
+- **The Neomacs launcher, bare comparison profile, and probes were removed from this repository.** [neomacs-config](https://github.com/junghan0611/neomacs-config) owns current setup and validation. The old measurements and scripts remain in `v2026.11.25`.
+
+### Changed
+
+- **The Nix build now uses the same Nixpkgs revision as NixOS 26.11 in `nixos-config`** (`dd3cfcafd3168dacca0c76edcb40f60247041ade`). The `emacs-31` and `emacs-unstable` outputs still select `emacs31-gtk3`; the separate Doom profile is unchanged.
+- **`F7` opens the pass menu**, including in Ghostel's default semi-char mode. `C-c C-p` is left to the current mode, and Ghostel raw char mode still forwards `F7` to the terminal application.
+- **Emacs URL commands follow the system's default browser** rather than forcing Firefox. This does not change which application opens local images.
+
+### Verification
+
+- `nix flake check` passed. On `cyborg`, the pinned build ran Emacs 31.1 GTK3 and loaded the native vterm module. The development shell imported PyYAML and ran lychee 0.24.2. The vanilla ERT suite passed **148/148** after removing the Neomacs files.
+
 ## v2026.11.25 — Cyborg setup and garden export
 
 ### Fixed
