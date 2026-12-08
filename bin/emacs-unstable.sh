@@ -2,7 +2,7 @@
 # Emacs 31 channel launcher
 # 시스템 stable과 공존 — server-name "doom-unstable"로 분리.
 # flake output 이름은 호환상 `emacs-unstable`이지만 실제 패키지는
-# nixos-unstable의 released Emacs 31 GTK3 build다.
+# flake.nix가 고정한 Nixpkgs의 released Emacs 31 GTK3 build다.
 #
 # Usage:
 #   ./bin/emacs-unstable.sh              # GUI 실행 (daemon + client)

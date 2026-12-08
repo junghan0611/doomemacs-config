@@ -1,7 +1,7 @@
 {
   description = "Doom Emacs config — Emacs 31 channel";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"; # nixos-config 26.11
 
   outputs = { self, nixpkgs }:
     let

@@ -66,7 +66,7 @@ config.el               # Loader only — requires lisp/*.el
 ├── neomacs/            # Neomacs vanilla minimal profile + K-review probes (issue #8)
 ├── tests/              # ERT — vanilla `emacs -Q --batch`, no Doom
 ├── run.sh              # Unified CLI/TUI: sync, export, agent, verify, fix
-└── flake.nix           # Emacs 31 channel (nixos-unstable emacs31-gtk3) via nix
+└── flake.nix           # Emacs 31 channel (pinned nixpkgs, emacs31-gtk3) via nix
 ```
 
 ## Code Organization Rules

@@ -91,7 +91,7 @@ doomemacs-config/
 │   └── TESTING-GUIDELINES.org    # Tier A/B/C partition — what is worth testing
 │
 ├── run.sh               # Unified CLI/TUI management
-└── flake.nix            # Emacs 31 Nix build (nixos-unstable emacs31-gtk3)
+└── flake.nix            # Emacs 31 Nix build (pinned nixpkgs, emacs31-gtk3)
 ```
 
 ## Elisp Conventions
@@ -455,7 +455,7 @@ Korean input is configured for both GUI and TTY. Clipboard transport is not univ
 channel is no longer where 31 gets tried out; it stays as a second, fully separate Doom
 profile for testing a config change without touching the daily one.
 
-A second Emacs install built from Nixpkgs `nixos-unstable`. The launcher/output name remains `emacs-unstable` for compatibility; it selects the released `emacs31-gtk3` package explicitly, matching this i3/X11 environment and its GTK input-method integration.
+A second Emacs install built from the Nixpkgs revision pinned in `flake.nix`, aligned with the NixOS 26.11 pin in `nixos-config`. The launcher/output name remains `emacs-unstable` for compatibility; it selects the released `emacs31-gtk3` package explicitly, matching this i3/X11 environment and its GTK input-method integration.
 
 `./run.sh G` (or menu `G`, or `./run.sh doom-pull`) updates only the main Doom checkout. Update the optional profile explicitly with `./run.sh doom-pull unstable`; use `./run.sh doom-pull all` to update both.
 
