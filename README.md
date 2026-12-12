@@ -193,6 +193,21 @@ The socket split is intentional:
 
 Because the primary editor surface is `emacs -nw` / `emacsclient -t`, every keybinding has to survive in TTY frames. Cases like `:lang org`'s `,` localleader being silently dropped under `emacs --daemon` (fixed in [org-config.el](lisp/org-config.el) by deferring `+org-init-keybinds-h` to `server-after-make-frame-hook`, the same pattern doom itself uses in [`doom-keybinds.el:80`](https://github.com/doomemacs/doomemacs/blob/master/lisp/doom-keybinds.el)) are taken seriously here — not as Emacs trivia, but because the terminal is the surface agents and humans both touch.
 
+## Denote signatures and headless edits
+
+The GUI and agent daemon apply the same Org front-matter template from `lisp/workflow-shared.el`. It includes Denote's signature component (`#+signature:`); Denote omits the line when its value is empty. Filename-only signatures in older notes must be reconciled before switching to this template. **On another host, synchronize the migrated Org notes first, then update this configuration and restart the editor/daemon when convenient.** Updating the configuration alone does not migrate notes or reload running instances.
+
+`agent-denote-set-signature` explicitly adds, changes or removes a signature through Denote's official rename API:
+
+```elisp
+(agent-denote-set-signature "NOTE-ID" "1j2a")
+(agent-denote-set-signature "NOTE-ID" "") ; remove
+```
+
+A copy preflight rejects unrelated title, keyword or content changes. Unsaved buffers, duplicate signature fields and an undeterminable template also produce `SKIP` without writing. Invalid argument types raise a Lisp error. `ERROR(changed)` and `ERROR(changed?)` require inspection: unlike `SKIP`, they do not promise an unchanged file. Successful calls return `OK` and verify the filename/front-matter signature. The ordinary front-matter rename paths refuse missing, empty or conflicting signature values when the template would otherwise drop or implicitly change an existing filename signature; `:rename t` checks before saving front-matter updates.
+
+For legacy notes, [`bin/denote-signature-audit.el`](bin/denote-signature-audit.el) provides a read-only audit and an explicitly invoked, clean-worktree/expected-HEAD guarded migration. See its Commentary for invocation. Migration backs up only target files, replays the official API on copies and falls back to inserting a signature line when that API would also normalize unrelated data. It does not rename notes or normalize their titles/tags. Keep its personal-path reports local. External installations may retain their own templates; the loss guard handles both filename-based and declared front-matter modes. Tested here with installed Denote 4.2.3; the external report used 4.3.1, which was not independently tested here. See [issue #11](https://github.com/junghan0611/doomemacs-config/issues/11).
+
 ## Denote Export Pipeline
 
 Parallel multi-daemon pipeline exporting 2,000+ org notes to Hugo markdown:

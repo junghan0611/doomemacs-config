@@ -276,6 +276,48 @@ Idempotent; safe even when Doom has already set the value."
   (setq-default org-attach-id-dir my/org-attach-id-dir)
   (setq         org-attach-id-dir my/org-attach-id-dir))
 
+;;;; denote — Org front matter template SSOT
+;; GUI (lisp/denote-config.el) and the agent-server daemon both apply this, so
+;; a rename follows the same rules in either place.  They did not, and that
+;; was issue #11: the daemon fell back to Denote's default template, which
+;; declares `#+signature:', while the GUI template did not — so a note whose
+;; signature lived only in its file name (`==1j2a') lost it on a daemon rename.
+;;
+;; Since 2026-12-13 the template declares the signature (`%5$s'), following
+;; Denote's standard: file name and front matter carry the same signature and
+;; Denote's rename/set commands keep them in sync.  Denote omits the line when
+;; the value is empty, so unsigned notes are unchanged.  Before switching, all
+;; 188 signed notes under ~/org got their `#+signature:' line via
+;; bin/denote-signature-audit.el (+1/-0 each, no rename).
+;;
+;; This is GLG's template, not a recommendation for Denote in general.
+
+(defvar my/denote-org-front-matter
+  "#+title:      %1$s
+#+filetags:   %3$s
+#+hugo_lastmod: %2$s
+#+date:       %2$s
+#+identifier: %4$s
+#+signature:  %5$s
+#+export_file_name: %4$s.md
+#+description:
+#+hugo_categories: Noname
+#+begin_quote
+[!abstract] 이 노트에 대하여
+
+#+end_quote
+
+\n* #히스토리\n- %2$s\n* #관련메타\n- \n#+print_bibliography:\n\n* #관련노트\n\n"
+  "SSOT for `denote-org-front-matter'.
+Declares `#+signature:' (%5$s), so the front matter is where Denote reads a
+note's signature on rename; an empty value leaves the line out.")
+
+(defun my/apply-denote-org-front-matter ()
+  "Apply `my/denote-org-front-matter' to `denote-org-front-matter'.
+`denote-file-types' refers to the variable by symbol, so setting it at any
+time takes effect.  Idempotent."
+  (setq denote-org-front-matter my/denote-org-front-matter))
+
 ;;;; org-export-global-macros — 모든 org 파일에서 사용 가능한 매크로
 
 ;; 파일별 #+MACRO: 선언 불필요. Doom GUI + denote-export-server 모두 적용.

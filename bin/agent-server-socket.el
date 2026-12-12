@@ -23,6 +23,7 @@
   (message "[agent-server]      agent-denote-rename-by-front-matter,")
   (message "[agent-server]      agent-denote-rename-bulk,")
   (message "[agent-server]      agent-denote-set-front-matter,")
+  (message "[agent-server]      agent-denote-set-signature,")
   (message "[agent-server]      agent-org-dblock-update,")
   (message "[agent-server]      agent-org-agenda-day, agent-org-agenda-week,")
   (message "[agent-server]      agent-org-agenda-tags, agent-org-agenda-todos,")

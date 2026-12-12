@@ -191,6 +191,10 @@
       (my/apply-org-download-image-dir))
     (when (fboundp 'my/apply-org-attach-id-dir)
       (my/apply-org-attach-id-dir))
+    ;; Same Org template as the GUI — the template decides where Denote reads
+    ;; a note's signature on rename, so the two must not differ (issue #11).
+    (when (fboundp 'my/apply-denote-org-front-matter)
+      (my/apply-denote-org-front-matter))
     (message "[agent-server] ✓ workflow-shared loaded")
     ;; Do NOT count `org-agenda-files' here.  In a headless daemon
     ;; `my/org-agenda-files-rebuild' is deferred to `emacs-startup-hook'
@@ -446,6 +450,70 @@ MAX-LEVEL limits depth (default: all levels)."
               (push (cons key val) props))))
         (nreverse props)))))
 
+;;;; Rename signature verdict (issue #11)
+;; `denote-rename-file-using-front-matter' takes the signature from the front
+;; matter when the file type's template declares `#+signature:' (an absent line
+;; counts as ""), and from the file name otherwise.  So the same note keeps or
+;; loses `==SIG' depending only on the template in effect, and the identifier
+;; survives either way — a post-rename ID check cannot see the loss.  Every
+;; rename path asks this verdict first, before any byte is written.
+
+(defun agent-server--signature-verdict (declared fn-sig fm-sig)
+  "Decide whether a front-matter rename may proceed, given its signature inputs.
+DECLARED is t when the template declares a signature line, nil when it does
+not, and `unknown' when that could not be determined.  FN-SIG is the file
+name's signature and FM-SIG the front matter's value; nil and \"\" both mean
+absent.  Return a cons (ACTION . NOTE): ACTION is `proceed' or `refuse', NOTE
+a string for the caller's report, or nil when there is nothing to say."
+  (let ((fn (if (and fn-sig (not (string-empty-p fn-sig))) fn-sig nil))
+        (fm (if (and fm-sig (not (string-empty-p fm-sig))) fm-sig nil)))
+    (cond
+     ((null fn) '(proceed . nil))
+     ((eq declared 'unknown)
+      (cons 'refuse
+            (format "signature mode undeterminable; refusing to rename signed file (==%s)"
+                    fn)))
+     ;; File-name mode: Denote keeps FN; a front-matter value is not read.
+     ((null declared)
+      (cons 'proceed
+            (when (and fm (not (equal fm fn)))
+              (format "WARN: #+signature ignored in file-name mode (fm=%s, kept ==%s)"
+                      fm fn))))
+     ;; Declared mode: Denote would take the front matter value.
+     ((null fm)
+      (cons 'refuse
+            (format "signature would be dropped (==%s): template declares #+signature but the note has none"
+                    fn)))
+     ((equal fm fn) '(proceed . nil))
+     ;; Denote would rename to FM's value.  An agent rename is driven by a
+     ;; title/tag edit, never by a signature decision, so it must not apply
+     ;; one silently; a human renaming from the GUI still gets Denote's rule.
+     (t (cons 'refuse
+              (format "signature conflict: front matter %s vs file name ==%s; not changing it implicitly"
+                      fm fn))))))
+
+(defun agent-server--rename-signature-verdict (file)
+  "Return `agent-server--signature-verdict' for renaming FILE by its front matter.
+Reads the inputs the way `denote-rename-file-using-front-matter' does.  If
+Denote's internal template helpers are missing, the mode is `unknown', which
+fails closed for signed files only."
+  (let* ((type (denote-filetype-heuristics file))
+         (declared
+          (if (and (fboundp 'denote--front-matter)
+                   (fboundp 'denote--get-front-matter-components-order))
+              (and (memq 'signature
+                         (denote--get-front-matter-components-order
+                          (denote--front-matter type) type))
+                   t)
+            'unknown))
+         (fn-sig (denote-retrieve-filename-signature file))
+         ;; Read even in file-name mode: Denote ignores it there, and the
+         ;; verdict reports a conflicting value instead of hiding it.
+         (fm-sig (denote-retrieve-front-matter-signature-value file type)))
+    (agent-server--signature-verdict
+     declared fn-sig
+     (and fm-sig (denote-sluggify-signature fm-sig)))))
+
 (defun agent-denote-rename-by-front-matter (file)
   "FILE의 front-matter(#+title, #+filetags 등)를 읽어 파일명을 자동 변경.
 `denote-rename-confirmations'를 nil로 바인딩하여 y-or-n-p 프롬프트 없이 실행.
@@ -459,7 +527,8 @@ Rename 후 검증: front-matter의 #+title, #+filetags 와 파일명이 일치�
     ;; 디스크에서 새로 읽기: stale 버퍼를 버려 denote 내부 save 가
     ;; hang 유발 supersession 프롬프트를 띄우지 못하게 한다. (issue #9)
     (agent-server--discard-visiting-buffer file)
-    (let ((denote-rename-confirmations nil)
+    (let ((verdict (agent-server--rename-signature-verdict file))
+          (denote-rename-confirmations nil)
           (denote-save-buffers t)
           (denote-kill-buffers 'on-rename)
           ;; `denote-rename-file-and-buffer' → `vc-rename-file' 는 현재
@@ -469,6 +538,9 @@ Rename 후 검증: front-matter의 #+title, #+filetags 와 파일명이 일치�
           ;; `../org/botlog/…' 상대경로 + .git 없는 cwd 를 받아 "status 128"
           ;; 으로 죽었다.  cwd 를 repo 안으로 고정한다. (issue #9)
           (default-directory (file-name-directory (expand-file-name file))))
+      (if (eq (car verdict) 'refuse)
+          (format "SKIP: %s — %s; file unchanged"
+                  (file-name-nondirectory file) (cdr verdict))
       (condition-case err
           (let* ((id (denote-retrieve-filename-identifier file))
                  ;; `denote-rename-file-using-front-matter' returns the value of
@@ -494,6 +566,8 @@ Rename 후 검증: front-matter의 #+title, #+filetags 와 파일명이 일치�
                     (unless (equal fm-id fn-id)
                       (push (format "identifier mismatch: fm=%s fn=%s" fm-id fn-id)
                             warnings))))))
+            (when (cdr verdict)
+              (push (cdr verdict) warnings))
             (if warnings
                 (format "OK(WARN): %s → %s | %s"
                         (file-name-nondirectory file) result-name
@@ -505,7 +579,161 @@ Rename 후 검증: front-matter의 #+title, #+filetags 와 파일명이 일치�
                             (error-message-string err)))
         (error (format "ERROR: %s — %s"
                        (file-name-nondirectory file)
-                       (error-message-string err)))))))
+                       (error-message-string err))))))))
+
+;;;; Set signature (issue #11)
+;; The headless way to add, change or remove a note's signature.  It goes
+;; through Denote's own `denote-rename-file' with `keep-current' for every
+;; other component, so the file name and — when the template declares it —
+;; the `#+signature:' line move together, exactly as Prot's command does.
+
+(defun agent-server--header-signature-count (file)
+  "Number of `#+signature:' lines in the leading `#+KEY:' header of FILE."
+  (with-temp-buffer
+    (insert-file-contents file)
+    (goto-char (point-min))
+    ;; Some notes open with a file-level property drawer (gptel state).
+    (when (and (looking-at ":PROPERTIES:[ \t]*$")
+               (re-search-forward "^:END:[ \t]*$" nil t))
+      (forward-line 1))
+    (let ((n 0))
+      (while (and (not (eobp)) (looking-at "#\\+[[:alnum:]_-]+:"))
+        (when (looking-at "#\\+signature\\s-*:") (cl-incf n))
+        (forward-line 1))
+      n)))
+
+(defun agent-server--strip-signature-lines (text)
+  "TEXT without its `#+signature:' lines."
+  (replace-regexp-in-string "^#\\+signature\\s-*:.*\n" "" text))
+
+(defun agent-server--signature-change-problems (old-file new-file want)
+  "Why renaming OLD-FILE to NEW-FILE is more than a signature change to WANT.
+Compare identifier, title and keywords of the two file names, the new file
+name's signature, and the contents with every `#+signature:' line removed.
+OLD-FILE must still hold the original bytes (a copy is fine).  Return a list
+of problem strings; nil means only the signature moved."
+  (let ((text (lambda (f) (with-temp-buffer (insert-file-contents f) (buffer-string)))))
+    (delq nil
+          (list
+           (unless (equal (denote-retrieve-filename-identifier old-file)
+                          (denote-retrieve-filename-identifier new-file))
+             "identifier")
+           (unless (equal (denote-retrieve-filename-title old-file)
+                          (denote-retrieve-filename-title new-file))
+             "file-name title")
+           (unless (equal (denote-retrieve-filename-keywords old-file)
+                          (denote-retrieve-filename-keywords new-file))
+             "file-name keywords")
+           (unless (equal (or (denote-retrieve-filename-signature new-file) "") want)
+             (format "file-name signature (got ==%s)"
+                     (or (denote-retrieve-filename-signature new-file) "")))
+           (unless (equal (agent-server--strip-signature-lines (funcall text old-file))
+                          (agent-server--strip-signature-lines (funcall text new-file)))
+             "contents beyond the #+signature: line")))))
+
+(defun agent-denote-set-signature (id signature)
+  "Set the Denote signature of note ID to SIGNATURE; \"\" removes it.
+Goes through Denote's `denote-rename-file' with `keep-current' for the other
+components, so the file name and the `#+signature:' line move together.
+
+That call can also re-derive title, keywords and date from the front matter
+and rewrite them.  So it is first replayed on a copy: when the replay would
+change anything besides the signature (file-name title/keywords/identifier,
+or any byte outside `#+signature:' lines), the request is refused and the
+note is left untouched.
+
+Refusals, all with no change written (\"SKIP: … no changes written\"): a
+buffer visiting the note has unsaved edits; the template's signature mode
+cannot be determined; the header carries several `#+signature:' lines; the
+replay shows side effects.  SIGNATURE not being a string signals an error.
+
+After the real call the same checks run again, plus front matter agreement
+when the template declares a signature.  A failure there is reported as
+\"ERROR(changed): …\" — the note HAS been modified and needs a look."
+  (unless (stringp signature)
+    (error "Signature must be a string (\"\" removes it): %S" signature))
+  (let ((file (denote-get-path-by-id id)))
+    (if (not file)
+        (format "ERROR: No denote file for ID %s" id)
+      (agent-server--path-allowed-p file 'rename)
+      (let* ((type (denote-filetype-heuristics file))
+             (declared
+              (if (and (fboundp 'denote--front-matter)
+                       (fboundp 'denote--get-front-matter-components-order))
+                  (and (memq 'signature
+                             (denote--get-front-matter-components-order
+                              (denote--front-matter type) type))
+                       t)
+                'unknown))
+             (want (denote-sluggify-signature signature))
+             (skip (lambda (why)
+                     (format "SKIP: %s — %s; no changes written" id why))))
+        (cond
+         ((let ((buf (find-buffer-visiting file)))
+            (and buf (buffer-modified-p buf)))
+          (funcall skip "a buffer has unsaved edits to this note"))
+         ((eq declared 'unknown)
+          (funcall skip "cannot determine whether the template declares #+signature"))
+         ((> (agent-server--header-signature-count file) 1)
+          (funcall skip "several #+signature: lines in the header"))
+         (t
+          (let ((denote-rename-confirmations nil)
+                (denote-save-buffers t)
+                (denote-kill-buffers 'on-rename)
+                (enable-local-variables nil)
+                (old-sig (or (denote-retrieve-filename-signature file) ""))
+                (problems nil))
+            ;; Preflight on a copy.
+            (let* ((dir (file-name-as-directory (make-temp-file "agent-sig-" t)))
+                   (copy (expand-file-name (file-name-nondirectory file) dir))
+                   (orig (expand-file-name "orig" dir)))
+              (unwind-protect
+                  (condition-case err
+                      (let ((denote-directory dir)
+                            (denote-file-has-backlinks-function #'ignore)
+                            (default-directory dir))
+                        (copy-file file copy)
+                        (make-directory orig)
+                        (copy-file file (expand-file-name (file-name-nondirectory file) orig))
+                        (let ((out (denote-rename-file copy 'keep-current 'keep-current
+                                                       signature 'keep-current 'keep-current)))
+                          (setq problems
+                                (agent-server--signature-change-problems
+                                 (expand-file-name (file-name-nondirectory file) orig)
+                                 out want))))
+                    (error (setq problems
+                                 (list (format "replay failed: %s"
+                                               (error-message-string err))))))
+                (delete-directory dir t)))
+            (if problems
+                (funcall skip (format "the rename would also change %s"
+                                      (string-join problems ", ")))
+              (agent-server--discard-visiting-buffer file)
+              (let* ((backup-dir (make-temp-file "agent-sig-orig-" t))
+                     (backup (expand-file-name (file-name-nondirectory file) backup-dir)))
+                (unwind-protect
+                    (condition-case err
+                        (let* ((default-directory (file-name-directory (expand-file-name file)))
+                               (_ (copy-file file backup t))
+                               (new-file (denote-rename-file file 'keep-current 'keep-current
+                                                             signature 'keep-current 'keep-current))
+                               (fm-sig (or (denote-retrieve-front-matter-signature-value
+                                            new-file type)
+                                           ""))
+                               (post (append
+                                      (agent-server--signature-change-problems
+                                       backup new-file want)
+                                      (when (and declared (not (equal fm-sig want)))
+                                        (list (format "front matter has %S" fm-sig))))))
+                          (format "%s: %s → %s (signature %S → %S)%s"
+                                  (if post "ERROR(changed)" "OK")
+                                  (file-name-nondirectory file)
+                                  (file-name-nondirectory new-file)
+                                  old-sig want
+                                  (if post (concat " | " (string-join post "; ")) "")))
+                      (error (format "ERROR(changed?): %s — %s; check the note"
+                                     id (error-message-string err))))
+                  (delete-directory backup-dir t)))))))))))
 
 (defun agent-denote-rename-bulk (directory)
   "DIRECTORY 내 모든 denote 파일의 front-matter 기반 일괄 rename.
@@ -521,12 +749,11 @@ Rename 후 검증: front-matter의 #+title, #+filetags 와 파일명이 일치�
         (default-directory (file-name-as-directory (expand-file-name directory))))
     (dolist (file files)
       (when (denote-file-has-identifier-p file)
-        ;; == (signature/sequence) 파일은 front matter에 #+signature: 없으면 건너뜀
-        ;; rename 시 sequence가 제거되는 것을 방지
-        (if (and (string-match "==" (file-name-nondirectory file))
-                 (not (with-temp-buffer
-                        (insert-file-contents file nil 0 500)
-                        (re-search-forward "^#\\+signature:" nil t))))
+        ;; Same signature contract as the single-file rename: skip only when
+        ;; the rename would drop `==SIG'.  This replaces an older rule that
+        ;; skipped every signed file lacking `#+signature:' — correct in
+        ;; file-name mode, too, which left those files never renamed. (issue #11)
+        (if (eq (car (agent-server--rename-signature-verdict file)) 'refuse)
             (cl-incf skipped)
           (condition-case nil
               (progn
@@ -1242,7 +1469,9 @@ Missing keys are created. Existing keys are replaced.
 
 Control keys (not front matter fields):
   :rename — non-nil 이면 FM 갱신 후 파일명을 front matter 에 맞게 자동 재생성.
-            rename 실패는 FM 성공을 덮지 않음 → OK + WARN 병합 반환."
+            rename 실패는 FM 성공을 덮지 않음 → OK + WARN 병합 반환.
+            단, rename 이 파일명 signature(==SIG)를 떨어뜨릴 것으로 판정되면
+            (`agent-server--signature-verdict') FM 도 쓰지 않고 SKIP — 변경 0."
   (let ((supported (mapcar #'car agent-server-front-matter-spec))
         (control agent-server--front-matter-control-keys)
         (seen nil)
@@ -1265,6 +1494,13 @@ Control keys (not front matter fields):
       (if (not file)
           (format "ERROR: No denote file for ID %s" id)
         (agent-server--denote-append-allowed-p file)
+        ;; Signature is not a key this function writes, so the front-matter
+        ;; edit cannot change the rename's signature outcome: decide it now,
+        ;; before the first byte is written, and refuse the whole request.
+        (if-let* ((verdict (and rename-p
+                                (agent-server--rename-signature-verdict file)))
+                  ((eq (car verdict) 'refuse)))
+            (format "SKIP: %s — %s; no changes written" id (cdr verdict))
         (condition-case err
             (let* ((buf (agent-server--find-file-fresh file))
                    (fm-result
@@ -1300,7 +1536,7 @@ Control keys (not front matter fields):
                     (format "%s; %s" fm-result rename-result))
                 fm-result))
           (error
-           (format "ERROR: %s — %s" id (error-message-string err))))))))
+           (format "ERROR: %s — %s" id (error-message-string err)))))))))
 
 (defconst agent-server--related-notes-heading-re
   "^\\*+ \\(?:관련노트\\|관련 노트\\|관련\\|Related\\)\\(?:[ \t]+:[[:alnum:]_@#%:]+:\\)?[ \t]*$"

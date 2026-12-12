@@ -15,6 +15,12 @@
 - **다음 실험:** `teams4e` 백엔드 계약과 `teams-access`의 채팅 목록·메시지 형식을 합성 fixture로 대조하고 읽기 전용 어댑터를 만든다 → GLG가 지정한 대화 한 개로 이름·순서·한글·갱신을 확인한다 → emacs-slack 수준으로 확장·유지할 가치가 있는지 GLG와 결정한다. 답장·읽음·첨부·Evil 키는 별도 단계다.
 - 회사 정책과 로컬 캐시·로그 경계를 먼저 확인하고 토큰·회사 내용을 repo/공개 로그에 남기지 않는다. `~/repos/3rd/teams-access`는 NixOS Chrome 경로에 미커밋 수정이 있다. Outlook·SharePoint Emacs 연동은 범위 밖이다.
 
+## 운영 인계 — Denote signature 전환
+
+- 코드 수선·검증과 Oracle Org 188건의 signature 행 보강은 CHANGELOG `v2026.12.13` 및 #11에 기록한다. Org는 GLG 지시로 **미커밋·미푸시** 상태로 남긴다. 복구본: `/tmp/issue11-org-backup-20261213T064556` (대상 파일만 약 4MB); 확인 없이 삭제하지 않는다.
+- 다음 운영 행동: 다른 기기에서는 **보강된 Org 동기화 → 코드 pull → 인간이 GUI/서버 재시작 결정** 순서. 이번 작업은 실행 중인 데몬/GUI를 재시작하거나 새 API의 실제 운영 호출을 하지 않았다. 설치 Denote 4.2.3 합성 시험과 실제 런타임 수락을 혼동하지 않는다.
+- 제목·태그 drift 때문에 새 signature API가 `SKIP`하면 자동 정규화하지 말고 해당 파일을 별도로 검토한다. 원본 Org 추가 변경·commit/push·자동 export는 이번 후속 범위가 아니다.
+
 ## 운영 관찰 — GPTel
 
 - 혼잡이 다시 나타나면 모델·발생 시각·payload 오류부터 확인한다. Sol 자동 승격으로 우회하지 않는다. 읽을 곳: `lisp/ai-gptel.el`, README GPTel 절, `tests/test-gptel-model-policy.el`.

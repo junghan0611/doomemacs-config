@@ -52,21 +52,10 @@
   ;; The default sequence scheme is `numeric'.
   (setq denote-sequence-scheme 'alphanumeric)
 
-  (setq denote-org-front-matter
-        "#+title:      %1$s
-#+filetags:   %3$s
-#+hugo_lastmod: %2$s
-#+date:       %2$s
-#+identifier: %4$s
-#+export_file_name: %4$s.md
-#+description:
-#+hugo_categories: Noname
-#+begin_quote
-[!abstract] 이 노트에 대하여
-
-#+end_quote
-
-\n* #히스토리\n- %2$s\n* #관련메타\n- \n#+print_bibliography:\n\n* #관련노트\n\n")
+  ;; Template SSOT lives in workflow-shared.el so the agent-server daemon
+  ;; renames with the same rules as this GUI (issue #11).
+  (require 'workflow-shared)
+  (my/apply-denote-org-front-matter)
 
   ;; Automatically rename Denote buffers using the `denote-rename-buffer-format'.
   (setq denote-prompts '(subdirectory title keywords)) ; These are the minimum viable prompts for notes

@@ -6,6 +6,24 @@ All notable changes to this project will be documented here. Format follows
 
 ## Unreleased
 
+## v2026.12.13 — Denote signature synchronization
+
+### Fixed
+
+- **Headless front-matter renames no longer silently drop filename signatures.** Single-file rename, bulk rename and `agent-denote-set-front-matter :rename t` share a template-aware preflight. Missing, empty or conflicting front-matter signatures are refused before writing when the declared template would otherwise lose or implicitly change an existing signature. Legacy filename-mode templates remain supported.
+- **GUI and agent-server now share the Org front-matter template**, including Denote's standard signature component. Empty signatures are omitted by Denote. Existing notes must be reconciled before activating this template: synchronize migrated Org files before updating/restarting another host. No running daemon or GUI was restarted as part of this release work.
+
+### Added
+
+- **`agent-denote-set-signature ID SIG`** adds, changes or removes a signature through Denote's official API (`""` removes it). Copy preflight rejects unrelated edits; unsaved buffers, duplicate fields and unknown template modes are refused. `SKIP` means no changes written; `ERROR(changed)` / `ERROR(changed?)` require inspection.
+- **A guarded signature audit/migration tool** classifies legacy notes, tests changes on copies, checks expected Git HEAD, clean worktree, locks and snapshot hashes, and backs up only the affected files. Signature-only insertion handles notes whose official rename would normalize unrelated metadata. Private corpus changes are not part of this source release and were not committed or pushed.
+
+### Verification
+
+- The vanilla ERT suite passed **152/152**; installed-Denote rename/API and migration integration tests passed **21/21**. Tests cover both template modes, add/change/remove, pre-save refusal, unrelated-edit rejection, concurrent changes, lock files and recovery without deleting unrelated files.
+- On Oracle, **188 signed Org notes** were migrated with exactly one signature line added per note, no removed lines and no renamed files. A separate read-only audit confirmed all 188 filename/front-matter signatures match. Target-file backups were retained outside the Org repository; Org commit/push was explicitly excluded.
+- Independent integration checks used **Denote 4.2.3**. The reporter's Denote 4.3.1 reproduction is external evidence, not an independently tested version. The earlier September repair remained on `attempt/11`, outside main; this release closes the mainline gap described in [#11](https://github.com/junghan0611/doomemacs-config/issues/11).
+
 ## v2026.12.8 — NixOS 26.11 pin and Neomacs separation
 
 ### Removed
