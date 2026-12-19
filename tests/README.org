@@ -3,7 +3,7 @@
 
 * 테스트 구조
 
-이 디렉토리는 doomemacs-config의 ERT 기반 테스트 시스템입니다.
+기본 테스트는 =emacs -Q --batch=에서 Doom과 라이브 에이전트 서버 없이 실행됩니다. 러너는 =test-helper.el=과 모든 =test-*.el=을 자동으로 불러옵니다. 패키지나 도구가 없어 건너뛴 테스트는 통과로 세지 않습니다. 패키지 통합 테스트(=*integration.el=)는 각 파일 헤더의 실행법과 [[file:TESTING-GUIDELINES.org][Tier C 지침]]을 참고하세요.
 
 ** 파일 구조
 
@@ -20,16 +20,15 @@ tests/
 
 ** 전체 테스트 실행
 #+begin_src bash
-cd tests
-./run-tests.sh
+./tests/run-tests.sh
 #+end_src
 
 ** 개별 테스트 파일 실행
 #+begin_src bash
 emacs -Q --batch \
-  -L .. \
-  -l test-helper.el \
-  -l test-notifications.el \
+  -L . \
+  -l tests/test-helper.el \
+  -l tests/test-notifications.el \
   -f ert-run-tests-batch-and-exit
 #+end_src
 

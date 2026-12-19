@@ -158,7 +158,7 @@ The editor and agent RPC run in separate instances. Daily use is **one GUI + man
 
 | Socket | Instance | Purpose |
 |--------|----------|---------|
-| `"user"` | Emacs 31.1 GUI | GLG's primary editor — `doom run`, attach via `emacsclient -s user -t` (optional `ecs` alias below) |
+| `"user"` | Emacs 31.1 GUI | GLG's primary editor — `~/doomemacs/bin/doom emacs`, attach via `emacsclient -s user -t` (optional `ecs` alias below) |
 | `"pi"` | Emacs 31.1 headless (full Doom) | TTY attach target — terminal tabs attach via `./run.sh pi tty` (optional `ep` alias below). One full Doom shared by N terminals |
 | `"server"` | Emacs 31.1 headless | Agent RPC daemon — agents eval elisp via `emacsclient -s server` (loaded with `bin/agent-server.el`) |
 | `"doom-unstable"` | Emacs 31.1, separate Doom profile | Isolated comparison frontend (`./run.sh unstable run`) |
@@ -190,6 +190,8 @@ The socket split is intentional:
 - **`server`** — agent RPC daemon (`bin/agent-server.el`). Headless, loaded by `./run.sh agent start`. Agent elisp runs outside the editor process; concurrent writes to shared files still need coordination.
 - **`pi`** — human TTY attach (`./run.sh pi tty`). Full Doom. This is where GLG actually writes.
 - **`user`** — GUI Emacs for visual work (Magit graphs, ePub, image-heavy org).
+
+The write API `agent-org-dblock-update` saves only after every dynamic block updates successfully. A missing or failing writer returns `ERROR` without saving the target file; a successful empty block is valid. This does not roll back side effects a writer performs outside that file. The editor's `C-c C-c` and the `run.sh dblock` batch command are separate paths.
 
 Because the primary editor surface is `emacs -nw` / `emacsclient -t`, every keybinding has to survive in TTY frames. Cases like `:lang org`'s `,` localleader being silently dropped under `emacs --daemon` (fixed in [org-config.el](lisp/org-config.el) by deferring `+org-init-keybinds-h` to `server-after-make-frame-hook`, the same pattern doom itself uses in [`doom-keybinds.el:80`](https://github.com/doomemacs/doomemacs/blob/master/lisp/doom-keybinds.el)) are taken seriously here — not as Emacs trivia, but because the terminal is the surface agents and humans both touch.
 
@@ -591,17 +593,31 @@ Phase             Command                                  Purpose
 
 ## Installation
 
+These commands are for a fresh GNU Emacs 31.1 setup on Linux. If you already have an Emacs init directory or Doom profile, keep it and adapt the paths below rather than creating links over it. A legacy `~/.emacs` or `~/.emacs.el` can also take precedence over Doom's init.
+
 ```bash
 # Doom Emacs
 git clone https://github.com/doomemacs/doomemacs.git ~/doomemacs
+ln -sT ~/doomemacs ~/.emacs.d
 
 # This config
 git clone https://github.com/junghan0611/doomemacs-config.git ~/repos/gh/doomemacs-config
-ln -s ~/repos/gh/doomemacs-config ~/.doom.d
+ln -sT ~/repos/gh/doomemacs-config ~/.doom.d
 
-# Sync
+# Sync, then launch the GUI
 ~/doomemacs/bin/doom sync
+~/doomemacs/bin/doom emacs
 ```
+
+The agent server is optional. To check the headless RPC on your own machine:
+
+```bash
+cd ~/.doom.d
+./run.sh agent start
+emacsclient -s server --eval '(agent-server-status)'
+```
+
+Only connect trusted local clients: the socket evaluates Emacs Lisp and is not a sandbox. To verify changes without starting the server or touching personal Org files, run `./tests/run-tests.sh`; see [the testing guide](tests/README.org) for individual and package-dependent tests.
 
 ### Suggested Shell Aliases
 
@@ -619,7 +635,7 @@ alias et='emacs -nw'                                # System stable Emacs termin
 alias etu='~/.doom.d/bin/emacs-unstable.sh --nw'    # Separate Doom profile terminal, no daemon
 ```
 
-**Typical session**: launch `doom run` once for the GUI, run `./run.sh pi start`, then open WezTerm tabs and type `ep` in each. All tabs share the same pi daemon — config edits, packages, native-comp eln cache, even open buffers are shared. Agent RPC runs in a separate `server` daemon so it never blocks the editor.
+**Typical session**: launch `~/doomemacs/bin/doom emacs` once for the GUI, run `./run.sh pi start`, then open WezTerm tabs and type `ep` in each. All tabs share the same pi daemon — config edits, packages, native-comp eln cache, even open buffers are shared. Agent RPC runs in a separate `server` daemon so it never blocks the editor.
 
 ## Tested Environments
 
@@ -663,7 +679,7 @@ After switching to the daemon-attach model (2026-05) the memory footprint droppe
 
 | Process | RSS |
 |---------|-----|
-| GUI Emacs (`doom run`, user daemon) | ~413 MB |
+| GUI Emacs (`user` socket) | ~413 MB |
 | Pi Emacs daemon (full Doom, all TTY tabs share) | ~360 MB |
 | `emacsclient -t` (per terminal tab) | < 5 MB |
 | Agent RPC daemon (`server` socket, headless) | ~124 MB |

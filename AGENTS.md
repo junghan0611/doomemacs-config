@@ -214,13 +214,13 @@ only after an observation period and only when **GLG explicitly calls for it**.
 
 | Socket | Purpose | How it starts |
 |--------|---------|---------------|
-| `"user"` | GLG's GUI Emacs | `doom run` |
+| `"user"` | GLG's GUI Emacs | `doom emacs` |
 | `"pi"` | TTY attach target (full Doom, shared by N terminals) | `run.sh pi start` |
 | `"server"` | Agent RPC daemon | `run.sh agent start` (separate `--init-directory`) |
 | `"doom-unstable"` | Second Doom profile on the same Emacs 31 | `run.sh unstable` |
 
 The **single-instance guard** in `init.el` only blocks duplicate daemons. Non-daemon
-instances (`emacs -nw`, `doom run`) run independently.
+instances (`emacs -nw`, `doom emacs`) run independently.
 
 ## workflow-shared.el — the contract
 
