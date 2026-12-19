@@ -317,7 +317,6 @@
 
 (unpin! elfeed)
 (package! elfeed)
-;; (package! simple-httpd)  ; elfeed-web 비활성으로 끔
 (package! org-web-tools)
 
 ;;;; tab-bar-config.el
