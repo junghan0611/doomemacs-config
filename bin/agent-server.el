@@ -806,9 +806,27 @@ Returns list of (ID TITLE TAGS FILE)."
                entries)
       (nreverse results))))
 
+(defun agent-server--update-dblocks ()
+  "Update dynamic blocks in the current buffer; return nil or a diagnostic."
+  (let ((failed (make-symbol "dblock-failed")))
+    (condition-case err
+        (catch failed
+          ;; Org's traversal logs ordinary callback errors and keeps going.
+          ;; Catch at the callback boundary and exit before Org can swallow it.
+          (org-map-dblocks
+           (lambda ()
+             (let ((line (line-number-at-pos nil t)))
+               (condition-case err
+                   (org-update-dblock)
+                 (error (throw failed (format "line %d: %s"
+                                              line (error-message-string err))))))))
+          nil)
+      (error (error-message-string err)))))
+
 (defun agent-org-dblock-update (file)
-  "Update all dynamic blocks in org FILE.
-Dblock update only modifies #+BEGIN: ~ #+END: regions."
+  "Update all dynamic blocks in Org FILE.
+If any update fails, return ERROR without saving FILE.  A writer that
+successfully produces an empty block is not an error."
   (agent-server--path-allowed-p file 'dblock)
   (if (not (file-exists-p file))
       (format "ERROR: File not found: %s" file)
@@ -820,13 +838,18 @@ Dblock update only modifies #+BEGIN: ~ #+END: regions."
               (goto-char (point-min))
               (if (re-search-forward "^#\\+BEGIN:" nil t)
                   (progn
-                    (goto-char (point-min))
-                    (org-update-all-dblocks)
-                    (save-buffer)
-                    (format "OK: Updated dblocks in %s" (file-name-nondirectory file)))
+                    (if-let* ((failure (agent-server--update-dblocks)))
+                        (format "ERROR: Dynamic block update failed in %s — %s"
+                                (file-name-nondirectory file) failure)
+                      (save-buffer)
+                      (format "OK: Updated dblocks in %s" (file-name-nondirectory file))))
                 (format "SKIP: No dblocks in %s" (file-name-nondirectory file)))))
         (when (buffer-live-p buf)
-          (kill-buffer buf))))))
+          ;; This visit belongs to the RPC.  Discard unsaved partial output
+          ;; without a kill query, including when an update was interrupted.
+          (with-current-buffer buf (set-buffer-modified-p nil))
+          (let ((kill-buffer-query-functions nil))
+            (kill-buffer buf)))))))
 
 (defun agent-being-data (&optional as-json)
   "Return current user 'being data' as a plist (or JSON with AS-JSON non-nil).
