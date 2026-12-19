@@ -7,9 +7,15 @@
 - [x] **3. 담당 보고·한영 대문 공동 집필** — Opus 집필·공개 경계 수선·독립 사실/보존 대조 PASS
 - [x] **4. homepage 통합 교열·GLG 검수·운영 발행** — `8fe86e2`, 운영 SHA/경로 수락 완료
 - [x] **5. GPTel 6.1 수락·cyborg 설치 및 전체 가든 내보내기 검수** — `v2026.11.25`
-- [ ] **6. Teams 읽기 전용 어댑터 검토** ← CURRENT — 다음 구현 요청 시 합성 fixture로 계약부터 대조
+- [ ] **6. Teams 읽기 전용 어댑터 검토** — 다음 구현 요청 시 합성 fixture로 계약부터 대조
+- [ ] **7. 외부 agent-server 검수 후속** ← CURRENT — #13 수정·합성 검증은 `v2026.12.19`, 제보 환경 재검증 대기
 
-# NOW — Teams mock-first 검토
+# NOW — 외부 agent-server 검수 후속
+
+- 다음: [#13](https://github.com/junghan0611/doomemacs-config/issues/13) 제보 환경에서 실패 시 파일이 그대로인지, 정상 빈 출력은 허용되는지 재확인한다. Org 9.8.7의 특정 들여쓰기 블록 오류는 이제 저장 없이 보인다. Citar 반환 형태·서지 미설정 오류는 별도 후보로 둔다.
+- 다음 문서 정리는 오래된 `NEXT.md` 기록을 삭제할 것이 아니라 현재 행동과 역사로 먼저 분류한다.
+
+## 보류 — Teams mock-first 검토
 
 - `teams4e` Git 고정·mock UI와 답장 작성은 GLG가 확인했다. Graph 세션의 채팅 목록은 403; 별도 `teams-access` 웹 세션 CLI의 목록 조회는 성공했다. 아직 `teams4e` 실계정 연결은 없다.
 - **다음 실험:** `teams4e` 백엔드 계약과 `teams-access`의 채팅 목록·메시지 형식을 합성 fixture로 대조하고 읽기 전용 어댑터를 만든다 → GLG가 지정한 대화 한 개로 이름·순서·한글·갱신을 확인한다 → emacs-slack 수준으로 확장·유지할 가치가 있는지 GLG와 결정한다. 답장·읽음·첨부·Evil 키는 별도 단계다.

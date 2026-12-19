@@ -6,6 +6,21 @@ All notable changes to this project will be documented here. Format follows
 
 ## Unreleased
 
+## v2026.12.19 — Safe dynamic-block updates and Elfeed cleanup
+
+### Fixed
+
+- **`agent-org-dblock-update` no longer saves partial results or reports success after an update fails.** Missing or failing writers and malformed blocks return `ERROR` without saving the target file, even when an earlier block succeeded. A successful empty result is valid. This does not roll back effects outside the target file or change the editor's `C-c C-c` and `run.sh dblock` paths. Thanks to oneingan for reporting [#13](https://github.com/junghan0611/doomemacs-config/issues/13).
+
+### Removed
+
+- **Removed the disabled Elfeed web interface**, its vendored files, and obsolete setup comments. The in-Emacs Elfeed reader is unchanged.
+
+### Documentation and verification
+
+- Updated the fresh-install instructions, Doom GUI launcher, optional agent-server health check, and ERT entry points for new users.
+- **162/162 ERT tests passed** on Cyborg, including ten new dynamic-block tests. The original synthetic regression was verified on Emacs 31.1 / Org 9.8.7 by comparing file bytes before and after failure. The existing Org 9.8.7 error on some indented blocks now fails without saving; it is not fixed upstream by this change. No live daemon or personal Org files were used for the regression test.
+
 ## v2026.12.13 — Denote signature synchronization
 
 ### Fixed
